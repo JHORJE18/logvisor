@@ -226,22 +226,25 @@ mark{background:rgba(255,214,0,.3);color:var(--yellow);border-radius:2px;padding
 .changelog-v-title span{font-size:10px;color:var(--text-muted);font-family:var(--mono);font-weight:400;margin-left:8px}
 .changelog-entry{font-size:10px;color:var(--text-dim);margin-bottom:3px;padding-left:14px;position:relative;line-height:1.6}
 .changelog-entry::before{content:'+';position:absolute;left:0;color:var(--green)}
+/* ── VISIBILIDAD CONTROLADA POR CLASE (evita inline style) ───────────── */
+/* Stats: ocultas por defecto, visibles solo cuando hay archivo cargado */
+#headerStats { display: none; }
+body.has-file #headerStats { display: flex; }
 /* ── RESPONSIVE ──────────────────────────────────────────────────────── */
-/* Tablet: pills compactos (sin etiqueta de texto) */
+/* Tablet 801-1100px: pills compactos */
 @media(max-width:1100px) and (min-width:801px){
   .stat-pill .dot{display:none}
   .stat-pill{padding:3px 6px;font-size:9px;letter-spacing:0}
 }
-/* Móvil: ocultar sidebar y stats — !important para sobreescribir inline style del JS */
+/* Móvil ≤800px: cabecera en una línea, sin stats ni sidebar */
 @media(max-width:800px){
-  .sidebar{display:none!important}
-  #headerStats{display:none!important}
+  .sidebar{display:none}
+  body.has-file #headerStats{display:none}
   header{gap:8px;padding:8px 14px;flex-wrap:nowrap}
   .header-actions{gap:4px}
   .header-actions .btn:not(.icon-btn){font-size:9px;padding:4px 8px;letter-spacing:.5px}
 }
 @media(max-width:480px){
-  .header-actions .btn.primary span{display:none}
   .toolbar{gap:6px;padding:6px 12px}
   .filter-group{gap:2px}
   .filter-btn{padding:3px 6px;font-size:9px}
@@ -268,7 +271,7 @@ mark{background:rgba(255,214,0,.3);color:var(--yellow);border-radius:2px;padding
 
 <header>
   <div class="logo">LOG<span>VISOR</span></div>
-  <div class="header-stats" id="headerStats" style="display:none">
+  <div class="header-stats" id="headerStats">
     <div class="stat-pill total"><span class="dot"></span><span id="statTotal">0</span> LÍNEAS</div>
     <div class="stat-pill info"><span class="dot"></span><span id="statInfo">0</span> INFO</div>
     <div class="stat-pill warn"><span class="dot"></span><span id="statWarn">0</span> WARN</div>
@@ -843,8 +846,8 @@ function showLogView() {
   document.getElementById('dropZone').style.display = 'none';
   document.getElementById('logContent').style.display = 'flex';
   document.getElementById('toolbar').style.display = 'flex';
-  document.getElementById('headerStats').style.display = 'flex';
   document.getElementById('clearBtn').style.display = '';
+  document.body.classList.add('has-file');
   initVS();
 }
 
@@ -853,8 +856,8 @@ function clearLog() {
   document.getElementById('dropZone').style.display = '';
   document.getElementById('logContent').style.display = 'none';
   document.getElementById('toolbar').style.display = 'none';
-  document.getElementById('headerStats').style.display = 'none';
   document.getElementById('clearBtn').style.display = 'none';
+  document.body.classList.remove('has-file');
   document.getElementById('statusFilename').textContent = 'Sin archivo cargado';
   document.getElementById('statusFilename').className = '';
   ['sSep2','sShowing','sSep3','sMatch','sSep4','sSort'].forEach(id => {
