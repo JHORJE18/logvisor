@@ -239,7 +239,7 @@ body.has-file #headerStats { display: flex; }
 /* Móvil ≤800px: cabecera en una línea, sin stats ni sidebar */
 @media(max-width:800px){
   .sidebar{display:none}
-  body.has-file #headerStats{display:none}
+  body.has-file #headerStats{display:none!important}
   header{gap:8px;padding:8px 14px;flex-wrap:nowrap}
   .header-actions{gap:4px}
   .header-actions .btn:not(.icon-btn){font-size:9px;padding:4px 8px;letter-spacing:.5px}
@@ -847,6 +847,7 @@ function showLogView() {
   document.getElementById('logContent').style.display = 'flex';
   document.getElementById('toolbar').style.display = 'flex';
   document.getElementById('clearBtn').style.display = '';
+  document.getElementById('headerStats').style.removeProperty('display'); // eliminar inline style residual
   document.body.classList.add('has-file');
   initVS();
 }
