@@ -227,7 +227,25 @@ mark{background:rgba(255,214,0,.3);color:var(--yellow);border-radius:2px;padding
 .changelog-entry{font-size:10px;color:var(--text-dim);margin-bottom:3px;padding-left:14px;position:relative;line-height:1.6}
 .changelog-entry::before{content:'+';position:absolute;left:0;color:var(--green)}
 /* ── RESPONSIVE ──────────────────────────────────────────────────────── */
-@media(max-width:800px){.sidebar,.header-stats{display:none}}
+/* Tablet: pills compactos (sin etiqueta de texto) */
+@media(max-width:1100px) and (min-width:801px){
+  .stat-pill .dot{display:none}
+  .stat-pill{padding:3px 6px;font-size:9px;letter-spacing:0}
+}
+/* Móvil: ocultar sidebar y stats — !important para sobreescribir inline style del JS */
+@media(max-width:800px){
+  .sidebar{display:none!important}
+  #headerStats{display:none!important}
+  header{gap:8px;padding:8px 14px;flex-wrap:nowrap}
+  .header-actions{gap:4px}
+  .header-actions .btn:not(.icon-btn){font-size:9px;padding:4px 8px;letter-spacing:.5px}
+}
+@media(max-width:480px){
+  .header-actions .btn.primary span{display:none}
+  .toolbar{gap:6px;padding:6px 12px}
+  .filter-group{gap:2px}
+  .filter-btn{padding:3px 6px;font-size:9px}
+}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 .pulse{animation:pulse 2s infinite}
 /* ── IR A LÍNEA ──────────────────────────────────────────────────────── */
