@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0c0f" id="themeColorMeta">
+<title>LOGVISOR</title>
+<link rel="manifest" href="manifest.json">
+<style>
+/* ── VARIABLES ─────────────────────────────────────────────────────── */
+:root {
+  --bg:#0a0c0f; --surface:#111418; --surface2:#181c22;
+  --border:#1e2530; --border2:#252d3a;
+  --text:#c8d4e0; --text-dim:#4a5568; --text-muted:#2d3748;
+  --accent:#00d4ff; --accent-dim:#007a94;
+  --green:#00ff88; --green-dim:#004d29;
+  --yellow:#ffd600; --yellow-dim:#4a3e00;
+  --red:#ff2d55; --red-dim:#4a0018;
+  --purple:#bf5af2; --purple-dim:#3a1a4a;
+  --overlay-bg:rgba(10,12,15,0.92); --code-bg:rgba(0,0,0,0.3); --modal-bg:#13171e;
+  --mono:'JetBrains Mono',ui-monospace,'Cascadia Code',Consolas,monospace;
+  --sans:'Syne',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-size:12px; --row-h:33px;
+}
+[data-theme="light"] {
+  --bg:#f5f7fa; --surface:#fff; --surface2:#eef1f6;
+  --border:#d1d9e6; --border2:#c0cad8;
+  --text:#1a2030; --text-dim:#4a5870; --text-muted:#8899aa;
+  --accent:#0070c9; --accent-dim:#cce4f7;
+  --green:#00875a; --green-dim:#ccf0e1;
+  --yellow:#8a6000; --yellow-dim:#fff3cc;
+  --red:#cc0033; --red-dim:#ffccda;
+  --purple:#7700cc; --purple-dim:#eedbff;
+  --overlay-bg:rgba(245,247,250,0.92); --code-bg:rgba(0,0,0,0.05); --modal-bg:#fff;
+}
+/* ── RESET ─────────────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--mono);font-size:var(--font-size);background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+/* ── HEADER ─────────────────────────────────────────────────────────── */
+header{display:flex;align-items:center;gap:14px;padding:9px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;position:relative;overflow:hidden}
+header::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.5}
+.logo{font-family:var(--sans);font-weight:800;font-size:16px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;flex-shrink:0}
+.logo span{color:var(--text-dim);font-weight:400}
+.header-stats{display:flex;gap:10px;flex:1;flex-wrap:wrap}
+.stat-pill{display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:3px;font-size:10px;font-weight:500;letter-spacing:.5px;border:1px solid;cursor:default}
+.stat-pill.total{border-color:var(--border2);color:var(--text-dim)}
+.stat-pill.info{border-color:var(--accent-dim);color:var(--accent);background:rgba(0,212,255,.05)}
+.stat-pill.warn{border-color:var(--yellow-dim);color:var(--yellow);background:rgba(255,214,0,.05)}
+.stat-pill.error{border-color:var(--red-dim);color:var(--red);background:rgba(255,45,85,.05)}
+.stat-pill.debug{border-color:var(--purple-dim);color:var(--purple);background:rgba(191,90,242,.05)}
+.stat-pill .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.header-actions{display:flex;gap:6px;flex-shrink:0;align-items:center}
+.btn{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:1px;padding:5px 11px;border-radius:3px;border:1px solid var(--border2);background:var(--surface2);color:var(--text-dim);cursor:pointer;transition:all .15s;text-transform:uppercase}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{border-color:var(--accent-dim);background:rgba(0,212,255,.08);color:var(--accent)}
+.btn.primary:hover{background:rgba(0,212,255,.15)}
+.btn.icon-btn{padding:5px 7px;display:flex;align-items:center;justify-content:center}
+/* ── TOOLBAR ─────────────────────────────────────────────────────────── */
+.toolbar{display:flex;align-items:center;gap:10px;padding:7px 20px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:180px;max-width:360px}
+.search-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text-dim);pointer-events:none}
+.search-input{width:100%;padding:6px 10px 6px 30px;background:var(--bg);border:1px solid var(--border2);border-radius:3px;font-family:var(--mono);font-size:var(--font-size);color:var(--text);outline:none;transition:border-color .15s}
+.search-input:focus{border-color:var(--accent)}
+.search-input::placeholder{color:var(--text-muted)}
+.filter-group{display:flex;gap:3px}
+.filter-btn{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;padding:4px 9px;border-radius:2px;border:1px solid var(--border2);background:transparent;cursor:pointer;transition:all .15s;text-transform:uppercase;color:var(--text-dim)}
+.filter-btn.active-all{border-color:var(--border2);color:var(--text);background:var(--surface2)}
+.filter-btn.active-info{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.1)}
+.filter-btn.active-warn{border-color:var(--yellow);color:var(--yellow);background:rgba(255,214,0,.1)}
+.filter-btn.active-error{border-color:var(--red);color:var(--red);background:rgba(255,45,85,.1)}
+.filter-btn.active-debug{border-color:var(--purple);color:var(--purple);background:rgba(191,90,242,.1)}
+.toolbar-right{display:flex;gap:8px;align-items:center;margin-left:auto}
+.toggle-label{font-size:10px;color:var(--text-dim);display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+.toggle{width:26px;height:13px;background:var(--border2);border-radius:7px;position:relative;transition:background .15s}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:var(--text-dim);transition:all .15s}
+input[type=checkbox]:checked+.toggle{background:var(--accent-dim)}
+input[type=checkbox]:checked+.toggle::after{left:15px;background:var(--accent)}
+input[type=checkbox]{display:none}
+/* ── MAIN ────────────────────────────────────────────────────────────── */
+.main{display:flex;flex:1;overflow:hidden}
+/* ── DROP ZONE ───────────────────────────────────────────────────────── */
+.drop-zone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border:2px dashed var(--border2);margin:20px;border-radius:4px;transition:all .2s;cursor:pointer;position:relative;overflow:hidden}
+.drop-zone.dragging{border-color:var(--accent);background:rgba(0,212,255,.03)}
+.drop-zone::before{content:'';position:absolute;inset:0;background:linear-gradient(rgba(0,212,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.02) 1px,transparent 1px);background-size:40px 40px}
+.drop-icon{width:52px;height:52px;border:2px solid var(--border2);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--text-dim)}
+.drop-title{font-family:var(--sans);font-size:19px;font-weight:700;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase}
+.drop-sub{font-size:11px;color:var(--text-muted)}
+.drop-btn{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:2px;padding:8px 20px;border-radius:3px;border:1px solid var(--accent-dim);background:rgba(0,212,255,.08);color:var(--accent);cursor:pointer;transition:all .15s;text-transform:uppercase}
+.drop-btn:hover{background:rgba(0,212,255,.15)}
+.recent-list{display:flex;flex-direction:column;gap:4px;width:100%;max-width:400px;padding:0 20px;position:relative;z-index:1}
+.recent-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;text-align:center}
+.recent-item{display:flex;align-items:center;gap:9px;padding:6px 11px;border-radius:3px;background:var(--surface);border:1px solid var(--border);cursor:pointer;transition:all .15s}
+.recent-item:hover{border-color:var(--border2);background:var(--surface2)}
+.recent-name{flex:1;font-size:11px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-meta{font-size:9px;color:var(--text-muted);white-space:nowrap}
+/* ── LOG CONTENT ─────────────────────────────────────────────────────── */
+.log-content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.log-table-wrap{display:flex;flex:1;overflow:hidden}
+/* ── SIDEBAR ─────────────────────────────────────────────────────────── */
+.sidebar{width:195px;flex-shrink:0;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+.sidebar-title{padding:9px 14px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)}
+.timeline{flex:1;overflow-y:auto;padding:4px 0}
+.timeline::-webkit-scrollbar{width:3px}
+.timeline::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.timeline-item{display:flex;align-items:center;gap:7px;padding:5px 13px;cursor:pointer;transition:background .1s}
+.timeline-item:hover{background:var(--surface2)}
+.tl-bar{width:3px;height:22px;border-radius:2px;flex-shrink:0}
+.tl-info{flex:1;overflow:hidden}
+.tl-time{color:var(--text-dim);font-size:9px}
+.tl-count{color:var(--text-muted);font-size:9px}
+/* ── VIRTUAL SCROLL ──────────────────────────────────────────────────── */
+.vs-container{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;min-width:0}
+.vs-header-row{display:grid;grid-template-columns:var(--vs-cols,60px 160px 80px 140px 1fr);flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border)}
+.vs-hcell{padding:7px 14px;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);white-space:nowrap;cursor:pointer;user-select:none;display:flex;align-items:center;gap:3px;transition:color .15s}
+.vs-hcell:hover{color:var(--text)}
+.vs-hcell.asc::after{content:'↑';color:var(--accent)}
+.vs-hcell.desc::after{content:'↓';color:var(--accent)}
+.vs-scroll-outer{flex:1;overflow-y:scroll;overflow-x:auto;position:relative}
+.vs-scroll-outer::-webkit-scrollbar{width:6px;height:6px}
+.vs-scroll-outer::-webkit-scrollbar-track{background:var(--bg)}
+.vs-scroll-outer::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.vs-total-height{position:relative;width:100%}
+.vs-rows-window{position:absolute;top:0;left:0;width:100%;will-change:transform}
+.vs-row{display:grid;grid-template-columns:var(--vs-cols,60px 160px 80px 140px 1fr);align-items:center;border-bottom:1px solid rgba(30,37,48,.5);height:var(--row-h,33px)}
+[data-theme="light"] .vs-row{border-bottom-color:rgba(193,202,216,.5)}
+.vs-data-row{cursor:pointer;transition:background .08s}
+.vs-data-row:hover{background:var(--surface2)}
+.vs-data-row.is-expanded{background:var(--surface2)}
+.vs-data-row.is-selected{box-shadow:inset 2px 0 0 var(--accent)}
+.vs-cell{padding:0 14px;font-size:var(--font-size);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:var(--row-h,33px);display:flex;align-items:center}
+.vs-cell.col-line{color:var(--text-muted)}
+.vs-cell.col-time{color:var(--text-dim)}
+.vs-cell.col-source{color:var(--accent-dim)}
+.vs-cell.col-msg.wrap{white-space:normal;height:auto;min-height:var(--row-h,33px);align-items:flex-start;padding-top:6px;padding-bottom:6px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;gap:10px;color:var(--text-muted);font-size:12px}
+/* ── DETAIL PANEL ────────────────────────────────────────────────────── */
+.vs-detail-panel{position:absolute;left:0;right:0;z-index:20;background:var(--bg);border-top:1px solid var(--border);border-bottom:1px solid var(--border);border-left:3px solid var(--accent-dim);padding:13px 44px 13px 56px;font-size:11px;line-height:1.7;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.detail-meta{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px}
+.detail-meta-item span:first-child{display:block;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-bottom:2px}
+.detail-raw{background:var(--code-bg);padding:9px;border-radius:3px;font-size:10px;color:var(--text-dim);white-space:pre-wrap;word-break:break-all;max-height:180px;overflow-y:auto}
+.detail-close{position:absolute;top:9px;right:12px;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;line-height:1;transition:color .15s}
+.detail-close:hover{color:var(--text)}
+/* ── LEVEL BADGES ────────────────────────────────────────────────────── */
+.level-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:2px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid}
+.level-INFO{color:var(--accent);border-color:var(--accent-dim);background:rgba(0,212,255,.08)}
+[data-theme="light"] .level-INFO{background:rgba(0,112,201,.08)}
+.level-WARN,.level-WARNING{color:var(--yellow);border-color:var(--yellow-dim);background:rgba(255,214,0,.08)}
+.level-ERROR,.level-ERR{color:var(--red);border-color:var(--red-dim);background:rgba(255,45,85,.08)}
+.level-DEBUG{color:var(--purple);border-color:var(--purple-dim);background:rgba(191,90,242,.08)}
+.level-TRACE{color:var(--text-dim);border-color:var(--border2)}
+.level-FATAL,.level-CRITICAL{color:#fff;border-color:var(--red);background:var(--red)}
+.level-NOTICE{color:var(--green);border-color:var(--green-dim);background:rgba(0,255,136,.08)}
+mark{background:rgba(255,214,0,.3);color:var(--yellow);border-radius:2px;padding:0 1px}
+/* ── STATUS BAR ──────────────────────────────────────────────────────── */
+.statusbar{display:flex;align-items:center;gap:12px;padding:4px 20px;background:var(--surface);border-top:1px solid var(--border);font-size:10px;color:var(--text-muted);flex-shrink:0}
+.statusbar .filename{color:var(--text-dim)}
+.statusbar .sep{color:var(--border2)}
+.statusbar .hl{color:var(--accent)}
+/* ── LOADING ─────────────────────────────────────────────────────────── */
+#loadingOverlay{display:none;position:fixed;inset:0;background:var(--overlay-bg);backdrop-filter:blur(6px);z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#loadingOverlay.visible{display:flex}
+.loading-filename{font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);max-width:440px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loading-stage{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent-dim)}
+.loading-bar-wrap{width:320px;display:flex;flex-direction:column;gap:8px}
+.loading-pct{display:flex;justify-content:space-between;align-items:baseline}
+.loading-pct-num{font-family:var(--sans);font-size:42px;font-weight:800;color:var(--text);line-height:1;transition:color .3s;font-variant-numeric:tabular-nums}
+.loading-pct-sym{font-size:17px;color:var(--text-dim);font-weight:300}
+.loading-lines-count{font-size:10px;color:var(--text-muted);text-align:right;align-self:flex-end}
+.progress-track{width:100%;height:3px;background:var(--border2);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:var(--accent);border-radius:2px;transition:width .12s linear;position:relative}
+.progress-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:40px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4))}
+.progress-fill.done{background:var(--green)}
+.sub-bars{display:flex;gap:4px;margin-top:2px}
+.sub-bar{flex:1;height:2px;border-radius:1px;background:var(--border);overflow:hidden}
+.sub-bar-fill{height:100%;width:0%;border-radius:1px;transition:width .1s linear}
+.sub-bar:nth-child(1) .sub-bar-fill{background:var(--accent-dim)}
+.sub-bar:nth-child(2) .sub-bar-fill{background:var(--accent)}
+.sub-labels{display:flex;gap:4px;margin-top:4px}
+.sub-label{flex:1;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);text-align:center}
+.sub-label.active{color:var(--accent)}
+/* ── MODALS ──────────────────────────────────────────────────────────── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:900;align-items:center;justify-content:center}
+.modal-overlay.visible{display:flex}
+.modal{background:var(--modal-bg);border:1px solid var(--border2);border-radius:6px;box-shadow:0 24px 60px rgba(0,0,0,.5);width:500px;max-width:94vw;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;animation:modalIn .18s ease}
+@keyframes modalIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.modal-title{font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text)}
+.modal-close{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:20px;line-height:1;transition:color .15s}
+.modal-close:hover{color:var(--text)}
+.modal-body{overflow-y:auto;flex:1}
+.modal-body::-webkit-scrollbar{width:4px}
+.modal-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.settings-section{padding:14px 18px;border-bottom:1px solid var(--border)}
+.settings-section:last-child{border-bottom:none}
+.settings-section-title{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:12px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.settings-row:last-child{margin-bottom:0}
+.settings-label{font-size:11px;color:var(--text)}
+.settings-control select{font-family:var(--mono);font-size:11px;background:var(--bg);border:1px solid var(--border2);color:var(--text);border-radius:3px;padding:4px 8px;outline:none;cursor:pointer;transition:border-color .15s}
+.settings-control select:hover,.settings-control select:focus{border-color:var(--accent)}
+.settings-cols{display:flex;flex-wrap:wrap;gap:6px}
+.col-toggle{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text-dim);cursor:pointer;user-select:none;padding:3px 8px;border-radius:2px;border:1px solid var(--border2);transition:all .15s}
+.col-toggle input{display:none}
+.col-toggle.on{border-color:var(--accent-dim);color:var(--accent);background:rgba(0,212,255,.08)}
+.theme-radio-group{display:flex;gap:6px}
+.theme-radio{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-dim);cursor:pointer;user-select:none;padding:4px 11px;border-radius:3px;border:1px solid var(--border2);transition:all .15s}
+.theme-radio input{display:none}
+.theme-radio.on{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.1)}
+.tab-bar{display:flex;border-bottom:1px solid var(--border);padding:0 18px;flex-shrink:0}
+.tab-btn{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);background:none;border:none;border-bottom:2px solid transparent;padding:9px 12px;cursor:pointer;transition:all .15s;margin-bottom:-1px}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-panel{display:none;padding:18px}
+.tab-panel.active{display:block}
+.help-table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:4px}
+.help-table td{padding:5px 8px;border-bottom:1px solid var(--border)}
+.help-table tr:last-child td{border-bottom:none}
+.help-table td:first-child{color:var(--accent);font-weight:600;white-space:nowrap;padding-right:16px;width:1%}
+.help-table td:last-child{color:var(--text-dim)}
+.about-row{display:flex;gap:10px;margin-bottom:9px;font-size:11px;align-items:baseline}
+.about-row>span:first-child{color:var(--text-muted);font-size:9px;letter-spacing:1px;text-transform:uppercase;width:76px;flex-shrink:0}
+.about-row a{color:var(--accent);text-decoration:none}
+.about-row a:hover{text-decoration:underline}
+.changelog-version{margin-bottom:16px}
+.changelog-v-title{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--text);margin-bottom:6px}
+.changelog-v-title span{font-size:10px;color:var(--text-muted);font-family:var(--mono);font-weight:400;margin-left:8px}
+.changelog-entry{font-size:10px;color:var(--text-dim);margin-bottom:3px;padding-left:14px;position:relative;line-height:1.6}
+.changelog-entry::before{content:'+';position:absolute;left:0;color:var(--green)}
+/* ── RESPONSIVE ──────────────────────────────────────────────────────── */
+@media(max-width:800px){.sidebar,.header-stats{display:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pulse{animation:pulse 2s infinite}
+/* ── IR A LÍNEA ──────────────────────────────────────────────────────── */
+.goto-wrap{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--modal-bg);border:1px solid var(--accent-dim);border-radius:5px;padding:16px 20px;box-shadow:0 12px 40px rgba(0,0,0,.6);z-index:950;width:240px;animation:modalIn .15s ease}
+.goto-wrap.visible{display:block}
+.goto-label{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px}
+.goto-input{width:100%;font-family:var(--mono);font-size:22px;font-weight:600;background:var(--bg);border:1px solid var(--border2);border-radius:3px;color:var(--text);padding:6px 10px;outline:none;text-align:center;transition:border-color .15s}
+.goto-input:focus{border-color:var(--accent)}
+.goto-hint{font-size:9px;color:var(--text-muted);margin-top:7px;text-align:center}
+/* ── CONTEXTO EN DETALLE ─────────────────────────────────────────────── */
+.ctx-block{display:flex;flex-direction:column;gap:1px}
+.ctx-line{display:flex;gap:10px;font-size:10px;padding:3px 0;line-height:1.5;white-space:pre-wrap;word-break:break-all}
+.ctx-prev,.ctx-next{opacity:.4}
+.ctx-cur{background:rgba(0,212,255,.07);border-radius:2px;padding:3px 5px;margin:0 -5px}
+[data-theme="light"] .ctx-cur{background:rgba(0,112,201,.07)}
+.ctx-num{color:var(--text-muted);min-width:38px;text-align:right;flex-shrink:0;user-select:none;padding-top:1px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">LOG<span>VISOR</span></div>
+  <div class="header-stats" id="headerStats" style="display:none">
+    <div class="stat-pill total"><span class="dot"></span><span id="statTotal">0</span> LÍNEAS</div>
+    <div class="stat-pill info"><span class="dot"></span><span id="statInfo">0</span> INFO</div>
+    <div class="stat-pill warn"><span class="dot"></span><span id="statWarn">0</span> WARN</div>
+    <div class="stat-pill error"><span class="dot"></span><span id="statError">0</span> ERROR</div>
+    <div class="stat-pill debug"><span class="dot"></span><span id="statDebug">0</span> DEBUG</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn icon-btn" onclick="openHelp()" title="Ayuda">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+    </button>
+    <button class="btn icon-btn" onclick="openSettings()" title="Configuración">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button class="btn icon-btn" id="themeBtn" onclick="toggleTheme()" title="Cambiar tema">
+      <svg id="themeIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+    <button class="btn primary" onclick="document.getElementById('fileInput').click()">+ Abrir</button>
+    <button class="btn" id="clearBtn" onclick="clearLog()" style="display:none">Limpiar</button>
+  </div>
+</header>
+
+<div class="toolbar" id="toolbar" style="display:none">
+  <div class="search-wrap">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input class="search-input" type="text" id="searchInput" placeholder="Buscar en logs... (regex soportado)" oninput="scheduleApplyFilters()">
+  </div>
+  <div class="filter-group">
+    <button class="filter-btn active-all" data-filter="ALL" onclick="setFilter('ALL')">Todos</button>
+    <button class="filter-btn" data-filter="INFO" onclick="setFilter('INFO')">Info</button>
+    <button class="filter-btn" data-filter="WARN" onclick="setFilter('WARN')">Warn</button>
+    <button class="filter-btn" data-filter="ERROR" onclick="setFilter('ERROR')">Error</button>
+    <button class="filter-btn" data-filter="DEBUG" onclick="setFilter('DEBUG')">Debug</button>
+  </div>
+  <div class="toolbar-right">
+    <label class="toggle-label"><input type="checkbox" id="regexToggle" onchange="applyFilters()"><span class="toggle"></span>REGEX</label>
+    <label class="toggle-label"><input type="checkbox" id="wrapToggle" onchange="toggleWrap()"><span class="toggle"></span>WRAP</label>
+  </div>
+</div>
+
+<div class="main">
+  <!-- DROP ZONE -->
+  <div class="drop-zone" id="dropZone"
+    onclick="document.getElementById('fileInput').click()"
+    ondragover="handleDragOver(event)" ondragleave="handleDragLeave()" ondrop="handleDrop(event)">
+    <div class="drop-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </div>
+    <div class="drop-title">Arrastra tu .log aquí</div>
+    <div class="drop-sub">o haz clic para seleccionar archivo</div>
+    <button class="drop-btn" onclick="event.stopPropagation();document.getElementById('fileInput').click()">Seleccionar archivo</button>
+    <div class="drop-sub">Soporta .log · .txt · cualquier archivo de texto</div>
+    <div class="recent-list" id="recentList" style="display:none" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <!-- LOG VIEW -->
+  <div class="log-content" id="logContent" style="display:none">
+    <div class="log-table-wrap">
+      <div class="sidebar">
+        <div class="sidebar-title">Línea de tiempo</div>
+        <div class="timeline" id="timeline"></div>
+      </div>
+      <div class="vs-container" id="vsContainer">
+        <div class="vs-header-row" id="vsHeaderRow"></div>
+        <div class="vs-scroll-outer" id="vsScrollOuter">
+          <div class="vs-total-height" id="vsTotalHeight">
+            <div class="vs-rows-window" id="vsRowsWindow"></div>
+          </div>
+        </div>
+        <div class="vs-detail-panel" id="vsDetailPanel" style="display:none">
+          <button class="detail-close" onclick="closeDetail()">×</button>
+          <div class="detail-meta" id="detailMeta"></div>
+          <div class="detail-raw" id="detailRaw"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="statusbar">
+  <span>LOGVISOR v2.0</span>
+  <span class="sep">|</span>
+  <span id="statusFilename">Sin archivo cargado</span>
+  <span class="sep" id="sSep2" style="display:none">|</span>
+  <span id="sShowing" style="display:none"></span>
+  <span class="sep" id="sSep3" style="display:none">|</span>
+  <span id="sMatch" style="display:none"></span>
+  <span class="sep" id="sSep4" style="display:none">|</span>
+  <span id="sSort" style="display:none"></span>
+  <span style="margin-left:auto">
+    <button onclick="openGoto()" title="Ctrl+G" style="font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;background:none;border:none;color:var(--text-muted);cursor:pointer;padding:0;transition:color .15s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">Ir a línea &nbsp;Ctrl+G</button>
+  </span>
+</div>
+
+<input type="file" id="fileInput" accept=".log,.txt,text/*" style="display:none" onchange="handleFile(event)">
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay">
+  <div class="loading-filename" id="loadingFilename">archivo.log</div>
+  <div class="loading-bar-wrap">
+    <div class="loading-pct">
+      <div><span class="loading-pct-num" id="loadingPct">0</span><span class="loading-pct-sym">%</span></div>
+      <div class="loading-lines-count" id="loadingLinesCount">— líneas</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="sub-bars">
+      <div class="sub-bar"><div class="sub-bar-fill" id="subFill1"></div></div>
+      <div class="sub-bar"><div class="sub-bar-fill" id="subFill2"></div></div>
+    </div>
+    <div class="sub-labels">
+      <div class="sub-label" id="subLabel1">Leyendo</div>
+      <div class="sub-label" id="subLabel2">Procesando</div>
+    </div>
+  </div>
+  <div class="loading-stage" id="loadingStage">Iniciando...</div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Configuración</div>
+      <button class="modal-close" onclick="closeSettings()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-section">
+        <div class="settings-section-title">Apariencia</div>
+        <div class="settings-row">
+          <div class="settings-label">Tema</div>
+          <div class="settings-control">
+            <div class="theme-radio-group" id="themeRadioGroup">
+              <label class="theme-radio"><input type="radio" name="themeOpt" value="dark"  onchange="onSettingChange()"> Oscuro</label>
+              <label class="theme-radio"><input type="radio" name="themeOpt" value="light" onchange="onSettingChange()"> Claro</label>
+              <label class="theme-radio"><input type="radio" name="themeOpt" value="auto"  onchange="onSettingChange()"> Automático</label>
+            </div>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label">Tamaño de fuente</div>
+          <div class="settings-control">
+            <select id="settingFontSize" onchange="onSettingChange()">
+              <option value="11">11px — Compacto</option>
+              <option value="12">12px — Normal</option>
+              <option value="13">13px — Cómodo</option>
+              <option value="14">14px — Grande</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Tabla</div>
+        <div class="settings-row">
+          <div class="settings-label">Densidad de filas</div>
+          <div class="settings-control">
+            <select id="settingDensity" onchange="onSettingChange()">
+              <option value="compact">Compacto (28px)</option>
+              <option value="normal">Normal (33px)</option>
+              <option value="relaxed">Espacioso (40px)</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label">Formato de fecha</div>
+          <div class="settings-control">
+            <select id="settingDateFormat" onchange="onSettingChange()">
+              <option value="original">Original del log</option>
+              <option value="local">Fecha local</option>
+              <option value="relative">Tiempo relativo</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-row" style="align-items:flex-start;gap:8px">
+          <div class="settings-label" style="padding-top:4px">Columnas</div>
+          <div class="settings-control" style="flex:1"><div class="settings-cols" id="settingCols"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- IR A LÍNEA -->
+<div class="goto-wrap" id="gotoWrap">
+  <div class="goto-label">Ir a línea</div>
+  <input class="goto-input" type="number" id="gotoInput" min="1" placeholder="Nº línea"
+    onkeydown="handleGotoKey(event)">
+  <div class="goto-hint">Enter para saltar &nbsp;·&nbsp; Esc para cerrar</div>
+</div>
+
+<!-- HELP MODAL -->
+<div class="modal-overlay" id="helpModal" onclick="if(event.target===this)closeHelp()">
+  <div class="modal" style="width:540px">
+    <div class="modal-header">
+      <div class="modal-title">Ayuda</div>
+      <button class="modal-close" onclick="closeHelp()">×</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="uso" onclick="switchTab('uso')">Uso y atajos</button>
+      <button class="tab-btn" data-tab="proyecto" onclick="switchTab('proyecto')">Proyecto</button>
+      <button class="tab-btn" data-tab="changelog" onclick="switchTab('changelog')">Changelog</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-panel active" id="tab-uso">
+        <p style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px">Atajos de teclado</p>
+        <table class="help-table">
+          <tr><td>Ctrl+F</td><td>Enfocar búsqueda</td></tr>
+          <tr><td>Esc</td><td>Limpiar búsqueda / cerrar paneles</td></tr>
+          <tr><td>J / ↓</td><td>Fila siguiente</td></tr>
+          <tr><td>K / ↑</td><td>Fila anterior</td></tr>
+          <tr><td>Enter</td><td>Expandir / colapsar fila seleccionada</td></tr>
+          <tr><td>Ctrl+G</td><td>Ir a línea X</td></tr>
+          <tr><td>T</td><td>Alternar tema claro / oscuro</td></tr>
+          <tr><td>Clic cabecera</td><td>Ordenar por esa columna (↑↓)</td></tr>
+        </table>
+        <p style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-top:16px;margin-bottom:10px">Filtros</p>
+        <div style="font-size:11px;color:var(--text-dim);line-height:1.8">
+          Los botones <b style="color:var(--text)">Info / Warn / Error / Debug</b> filtran por nivel de severidad.<br>
+          El campo de búsqueda actúa sobre la línea completa del log original.<br>
+          Activa <b style="color:var(--text)">REGEX</b> para usar expresiones regulares en la búsqueda.
+        </div>
+      </div>
+      <div class="tab-panel" id="tab-proyecto">
+        <div class="about-row"><span>Nombre</span><span>LOGVISOR</span></div>
+        <div class="about-row"><span>Versión</span><span style="color:var(--accent)">v2.0</span></div>
+        <div class="about-row"><span>Descripción</span><span style="color:var(--text-dim)">Visor de logs offline — sin dependencias, PWA, funciona con file://</span></div>
+        <div class="about-row"><span>Stack</span><span style="color:var(--text-dim)">HTML5 · CSS3 Custom Properties · Vanilla JS · PWA</span></div>
+        <div class="about-row"><span>GitHub</span><span id="aboutGithub"><span style="color:var(--text-muted)">Pendiente de publicar</span></span></div>
+        <div style="margin-top:14px;padding:11px;background:var(--code-bg);border-radius:3px;font-size:10px;color:var(--text-muted);line-height:1.8">
+          Funciona vía <code style="color:var(--accent)">file://</code> sin servidor.<br>
+          Para online: subir la carpeta <code style="color:var(--accent)">logvisor/</code> a GitHub → conectar Vercel.
+        </div>
+      </div>
+      <div class="tab-panel" id="tab-changelog">
+        <div class="changelog-version">
+          <div class="changelog-v-title">v2.0 <span>2026-04-13</span></div>
+          <div class="changelog-entry">Virtual scroll — soporte para archivos de millones de líneas sin freeze</div>
+          <div class="changelog-entry">Modo claro / oscuro con persistencia en localStorage</div>
+          <div class="changelog-entry">Panel de configuración: fuente, densidad de filas, columnas, formato de fecha</div>
+          <div class="changelog-entry">Historial de archivos recientes en la pantalla de inicio</div>
+          <div class="changelog-entry">Ordenación de columnas mediante clic en cabecera</div>
+          <div class="changelog-entry">PWA instalable, funciona offline sin conexión a internet</div>
+          <div class="changelog-entry">Sección de ayuda: atajos, proyecto y changelog</div>
+          <div class="changelog-entry">Fuentes offline — eliminada dependencia de Google Fonts</div>
+          <div class="changelog-entry">Navegación por teclado J/K y Enter en filas</div>
+          <div class="changelog-entry">Panel de detalle flotante con botón de cierre</div>
+        </div>
+        <div class="changelog-version">
+          <div class="changelog-v-title">v1.0 <span>2026-04-12</span></div>
+          <div class="changelog-entry">Parser multi-formato (timestamp, nivel, fuente, mensaje)</div>
+          <div class="changelog-entry">Carga chunked con overlay de progreso animado</div>
+          <div class="changelog-entry">Filtros por nivel + búsqueda con soporte regex</div>
+          <div class="changelog-entry">Línea de tiempo lateral agrupada por minuto</div>
+          <div class="changelog-entry">Drag &amp; drop de archivos</div>
+          <div class="changelog-entry">Atajos Ctrl+F y Escape</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── A. CONSTANTES & CONFIG DE COLUMNAS ────────────────────────────────
+const ROW_H_MAP = { compact:28, normal:33, relaxed:40 };
+const COLS = [
+  { id:'line',   label:'#',         width:'60px',  field:'lineNum'   },
+  { id:'time',   label:'Timestamp', width:'160px', field:'timestamp' },
+  { id:'level',  label:'Nivel',     width:'80px',  field:'level'     },
+  { id:'source', label:'Fuente',    width:'140px', field:'source'    },
+  { id:'msg',    label:'Mensaje',   width:'1fr',   field:'message'   },
+];
+const LEVEL_PATTERNS = [
+  /\b(FATAL|CRITICAL)\b/i, /\b(ERROR|ERR)\b/i, /\b(WARN(?:ING)?)\b/i,
+  /\b(INFO(?:RMATION)?)\b/i, /\b(DEBUG|DBG)\b/i, /\b(TRACE)\b/i, /\b(NOTICE)\b/i,
+];
+const LEVEL_MAP = {
+  fatal:'FATAL',critical:'CRITICAL',error:'ERROR',err:'ERROR',
+  warn:'WARN',warning:'WARN',info:'INFO',information:'INFO',
+  debug:'DEBUG',dbg:'DEBUG',trace:'TRACE',notice:'NOTICE'
+};
+const LEVEL_COLOR = {
+  INFO:'var(--accent)',WARN:'var(--yellow)',WARNING:'var(--yellow)',
+  ERROR:'var(--red)',ERR:'var(--red)',DEBUG:'var(--purple)',TRACE:'var(--text-dim)',
+  FATAL:'var(--red)',CRITICAL:'var(--red)',NOTICE:'var(--green)'
+};
+const TS_PATTERNS = [
+  /(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?)/,
+  /(\d{2}\/\w+\/\d{4}:\d{2}:\d{2}:\d{2})/,
+  /(\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})/,
+  /(\d{2}:\d{2}:\d{2}(?:[.,]\d+)?)/,
+  /(\d{4}\/\d{2}\/\d{2}\s+\d{2}:\d{2}:\d{2})/,
+];
+const SOURCE_PATTERN = /\[([^\]]{1,40})\]|\(([^)]{1,40})\)|(?:^|\s)([A-Za-z0-9_.]+(?:\.py|\.js|\.java|\.go|\.rb|\.ts|\.php|\.cs))/;
+
+// ── B. ESTADO ────────────────────────────────────────────────────────
+let allLines = [], filteredLines = [];
+let lineNumToIdx = new Map();
+let currentFilter = 'ALL';
+let sortState = { col:null, dir:1 };
+let currentFile = null;
+let wrapEnabled = false;
+let expandedLineNum = null;
+let selectedIdx = -1;
+let filterDebounceTimer = null;
+let vsRafId = null, vsLastStart = -1, vsLastCount = 0;
+let vsScrollOuter, vsRowsWindow, vsTotalHeight, vsContainer;
+
+// ── C. CONFIGURACIÓN ─────────────────────────────────────────────────
+const SETTINGS_KEY = 'logvisor-settings';
+const RECENT_KEY   = 'logvisor-recent';
+const DEFAULT_SETTINGS = {
+  theme:'auto', fontSize:12, density:'normal',
+  dateFormat:'original', cols:['line','time','level','source','msg']
+};
+let settings = { ...DEFAULT_SETTINGS };
+let ROW_H = 33;
+
+function loadSettings() {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  if (raw) {
+    try { settings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }; }
+    catch(e) { settings = { ...DEFAULT_SETTINGS }; }
+  }
+  ROW_H = ROW_H_MAP[settings.density] || 33;
+}
+
+function saveSettings() {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function applySettingsToDOM() {
+  // Theme
+  applyTheme(settings.theme);
+  // Font size
+  document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+  // Row height
+  ROW_H = ROW_H_MAP[settings.density] || 33;
+  document.documentElement.style.setProperty('--row-h', ROW_H + 'px');
+  // Grid cols
+  applyGridCols();
+  if (allLines.length) { renderHeaderRow(); vsReset(); }
+}
+
+function openSettings() {
+  // Sync UI to current settings
+  document.querySelectorAll('input[name="themeOpt"]').forEach(r => {
+    r.checked = (r.value === settings.theme);
+  });
+  document.querySelectorAll('.theme-radio').forEach(l => {
+    l.classList.toggle('on', l.querySelector('input').checked);
+  });
+  document.getElementById('settingFontSize').value = settings.fontSize;
+  document.getElementById('settingDensity').value = settings.density;
+  document.getElementById('settingDateFormat').value = settings.dateFormat;
+  renderColToggles();
+  document.getElementById('settingsModal').classList.add('visible');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('visible');
+}
+
+function renderColToggles() {
+  const wrap = document.getElementById('settingCols');
+  wrap.innerHTML = '';
+  COLS.forEach(col => {
+    const on = settings.cols.includes(col.id);
+    const label = document.createElement('label');
+    label.className = 'col-toggle' + (on ? ' on' : '');
+    label.innerHTML = `<input type="checkbox" value="${col.id}" ${on?'checked':''}> ${col.label}`;
+    label.querySelector('input').addEventListener('change', onColToggle);
+    wrap.appendChild(label);
+  });
+}
+
+function onColToggle(e) {
+  const val = e.target.value;
+  const checked = e.target.checked;
+  e.target.closest('.col-toggle').classList.toggle('on', checked);
+  if (checked) {
+    if (!settings.cols.includes(val)) settings.cols.push(val);
+    // Restore original order
+    settings.cols.sort((a,b) => COLS.findIndex(c=>c.id===a) - COLS.findIndex(c=>c.id===b));
+  } else {
+    settings.cols = settings.cols.filter(c => c !== val);
+    if (settings.cols.length === 0) { settings.cols.push('msg'); renderColToggles(); }
+  }
+  saveSettings();
+  applyGridCols();
+  if (allLines.length) { renderHeaderRow(); vsLastStart = -1; vsRenderWindow(); }
+}
+
+function onSettingChange() {
+  const themeVal = document.querySelector('input[name="themeOpt"]:checked')?.value;
+  if (themeVal) settings.theme = themeVal;
+  document.querySelectorAll('.theme-radio').forEach(l => {
+    l.classList.toggle('on', l.querySelector('input').checked);
+  });
+  settings.fontSize   = parseInt(document.getElementById('settingFontSize').value);
+  settings.density    = document.getElementById('settingDensity').value;
+  settings.dateFormat = document.getElementById('settingDateFormat').value;
+  saveSettings();
+  applySettingsToDOM();
+}
+
+// ── D. TEMA ──────────────────────────────────────────────────────────
+function resolveTheme(theme) {
+  if (theme === 'auto') return window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+  return theme;
+}
+function applyTheme(theme) {
+  const resolved = resolveTheme(theme);
+  document.documentElement.dataset.theme = resolved;
+  document.getElementById('themeColorMeta').content = resolved === 'dark' ? '#0a0c0f' : '#f5f7fa';
+  const icon = document.getElementById('themeIcon');
+  if (resolved === 'dark') {
+    icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  } else {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  }
+}
+
+function toggleTheme() {
+  const cur = resolveTheme(settings.theme);
+  settings.theme = cur === 'dark' ? 'light' : 'dark';
+  saveSettings();
+  applyTheme(settings.theme);
+  // Update radio in settings modal if open
+  document.querySelectorAll('input[name="themeOpt"]').forEach(r => { r.checked = r.value === settings.theme; });
+  document.querySelectorAll('.theme-radio').forEach(l => { l.classList.toggle('on', l.querySelector('input').checked); });
+}
+
+// ── E. ARCHIVOS RECIENTES ─────────────────────────────────────────────
+function addToRecent(file) {
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch(e) {}
+  recent = recent.filter(r => r.name !== file.name);
+  recent.unshift({ name:file.name, size:file.size, lastOpened:new Date().toISOString() });
+  recent = recent.slice(0, 8);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+}
+
+function renderRecentFiles() {
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch(e) {}
+  const wrap = document.getElementById('recentList');
+  if (!recent.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'flex';
+  wrap.innerHTML = '<div class="recent-title">Archivos recientes</div>';
+  recent.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'recent-item';
+    div.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="recent-name">${escHtml(r.name)}</span><span class="recent-meta">${fmtSize(r.size)} · ${fmtTimeAgo(r.lastOpened)}</span>`;
+    div.onclick = () => document.getElementById('fileInput').click();
+    wrap.appendChild(div);
+  });
+}
+
+// ── F. PARSERS ───────────────────────────────────────────────────────
+function parseLine(raw, lineNum) {
+  let timestamp = null, level = null, source = null;
+  for (const pat of TS_PATTERNS) { const m = raw.match(pat); if (m) { timestamp = m[1]; break; } }
+  for (const pat of LEVEL_PATTERNS) { const m = raw.match(pat); if (m) { level = LEVEL_MAP[m[1].toLowerCase()] || m[1].toUpperCase(); break; } }
+  if (!level) {
+    const jl = raw.match(/"level"\s*:\s*"([^"]+)"/i) || raw.match(/"severity"\s*:\s*"([^"]+)"/i);
+    if (jl) level = LEVEL_MAP[jl[1].toLowerCase()] || jl[1].toUpperCase();
+  }
+  const sm = raw.match(SOURCE_PATTERN);
+  if (sm) source = sm[1] || sm[2] || sm[3];
+  let msg = raw.trim();
+  if (timestamp) msg = msg.replace(timestamp, '').trim();
+  if (level) msg = msg.replace(new RegExp('\\b' + level + '\\b', 'i'), '').trim();
+  msg = msg.replace(/^[\[\]|:,\s]+/, '').trim() || raw.trim();
+  return { lineNum, raw, timestamp, level:level||'INFO', source, message:msg };
+}
+
+function parseLogChunked(text, onProgress, onDone) {
+  const CHUNK = 5000;
+  const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const rawLines = normalized.split('\n');
+  const total = rawLines.length;
+  allLines = [];
+  let i = 0, lineNum = 0;
+  function processChunk() {
+    const end = Math.min(i + CHUNK, total);
+    for (; i < end; i++) {
+      const raw = rawLines[i];
+      if (!raw.trim()) continue;
+      if (/^\s+[\d.]+[KMGTPkm]?\s+\d+%\s+[\d.]+[KMGTPkm]B\/s/.test(raw)) continue;
+      lineNum++;
+      allLines.push(parseLine(raw, lineNum));
+    }
+    const pct = Math.round((i / total) * 100);
+    onProgress(pct);
+    document.getElementById('loadingLinesCount').textContent = allLines.length.toLocaleString('es-ES') + ' líneas';
+    if (i < total) { setTimeout(processChunk, 0); } else { onDone(); }
+  }
+  processChunk();
+}
+
+// ── G. MANEJO DE ARCHIVOS ─────────────────────────────────────────────
+function handleFile(e) { const f = e.target.files[0]; if (f) loadFile(f); }
+function handleDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('dragging'); }
+function handleDragLeave() { document.getElementById('dropZone').classList.remove('dragging'); }
+function handleDrop(e) { e.preventDefault(); document.getElementById('dropZone').classList.remove('dragging'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); }
+
+function loadFile(file) {
+  currentFile = file;
+  showLoadingOverlay(file.name);
+  const reader = new FileReader();
+  reader.onprogress = (e) => {
+    if (e.lengthComputable) { const p = Math.round((e.loaded/e.total)*50); setLoadingProgress(p,'read',p*2,0); }
+  };
+  reader.onload = (e) => {
+    setLoadingProgress(50,'read',100,0);
+    setLoadingStage('Procesando líneas...');
+    setTimeout(() => {
+      parseLogChunked(e.target.result, (parsePct) => {
+        const overall = 50 + Math.round(parsePct/2);
+        setLoadingProgress(overall,'parse',100,parsePct);
+      }, () => {
+        setLoadingProgress(100,'done',100,100);
+        setTimeout(() => {
+          hideLoadingOverlay();
+          addToRecent(file);
+          filteredLines = [...allLines];
+          currentFilter = 'ALL';
+          sortState = { col:null, dir:1 };
+          selectedIdx = -1;
+          document.getElementById('searchInput').value = '';
+          showLogView();
+          renderAll();
+        }, 300);
+      });
+    }, 30);
+  };
+  reader.onerror = () => { hideLoadingOverlay(); alert('Error al leer el archivo.'); };
+  reader.readAsText(file, 'utf-8');
+}
+
+// ── H. LOADING OVERLAY ───────────────────────────────────────────────
+function showLoadingOverlay(name) {
+  document.getElementById('loadingFilename').textContent = name;
+  document.getElementById('loadingPct').textContent = '0';
+  document.getElementById('loadingPct').style.color = '';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressFill').className = 'progress-fill';
+  document.getElementById('subFill1').style.width = '0%';
+  document.getElementById('subFill2').style.width = '0%';
+  document.getElementById('loadingLinesCount').textContent = '— líneas';
+  document.getElementById('loadingStage').textContent = 'Leyendo archivo...';
+  document.getElementById('loadingOverlay').classList.add('visible');
+}
+function hideLoadingOverlay() { document.getElementById('loadingOverlay').classList.remove('visible'); }
+function setLoadingProgress(overall, phase, sub1, sub2) {
+  document.getElementById('loadingPct').textContent = overall;
+  document.getElementById('progressFill').style.width = overall + '%';
+  document.getElementById('subFill1').style.width = sub1 + '%';
+  document.getElementById('subFill2').style.width = sub2 + '%';
+  const l1 = document.getElementById('subLabel1'), l2 = document.getElementById('subLabel2');
+  if (phase === 'read')       { l1.className='sub-label active'; l2.className='sub-label'; }
+  else if (phase === 'parse') { l1.className='sub-label'; l2.className='sub-label active'; }
+  else {
+    document.getElementById('progressFill').classList.add('done');
+    document.getElementById('loadingPct').style.color = 'var(--green)';
+    l1.className='sub-label'; l2.className='sub-label';
+  }
+}
+function setLoadingStage(t) { document.getElementById('loadingStage').textContent = t; }
+
+// ── I. CAMBIO DE VISTA ───────────────────────────────────────────────
+function showLogView() {
+  document.getElementById('dropZone').style.display = 'none';
+  document.getElementById('logContent').style.display = 'flex';
+  document.getElementById('toolbar').style.display = 'flex';
+  document.getElementById('headerStats').style.display = 'flex';
+  document.getElementById('clearBtn').style.display = '';
+  initVS();
+}
+
+function clearLog() {
+  allLines = []; filteredLines = []; lineNumToIdx.clear();
+  document.getElementById('dropZone').style.display = '';
+  document.getElementById('logContent').style.display = 'none';
+  document.getElementById('toolbar').style.display = 'none';
+  document.getElementById('headerStats').style.display = 'none';
+  document.getElementById('clearBtn').style.display = 'none';
+  document.getElementById('statusFilename').textContent = 'Sin archivo cargado';
+  document.getElementById('statusFilename').className = '';
+  ['sSep2','sShowing','sSep3','sMatch','sSep4','sSort'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  document.getElementById('fileInput').value = '';
+  currentFile = null; sortState = { col:null, dir:1 };
+  renderRecentFiles();
+}
+
+// ── J. VIRTUAL SCROLL ────────────────────────────────────────────────
+function initVS() {
+  vsScrollOuter = document.getElementById('vsScrollOuter');
+  vsRowsWindow  = document.getElementById('vsRowsWindow');
+  vsTotalHeight = document.getElementById('vsTotalHeight');
+  vsContainer   = document.getElementById('vsContainer');
+  vsScrollOuter.addEventListener('scroll', vsOnScroll, { passive:true });
+  vsScrollOuter.addEventListener('click',  handleVSClick);
+  applyGridCols();
+  renderHeaderRow();
+}
+
+function buildGridCols() {
+  return COLS.filter(c => settings.cols.includes(c.id)).map(c => c.width).join(' ');
+}
+
+function applyGridCols() {
+  const cols = buildGridCols();
+  if (vsContainer) vsContainer.style.setProperty('--vs-cols', cols);
+  else document.getElementById('vsContainer')?.style.setProperty('--vs-cols', cols);
+}
+
+function renderHeaderRow() {
+  const row = document.getElementById('vsHeaderRow');
+  row.innerHTML = COLS.filter(c => settings.cols.includes(c.id)).map(c => {
+    let cls = 'vs-hcell';
+    if (sortState.col === c.id) cls += sortState.dir === 1 ? ' asc' : ' desc';
+    return `<div class="${cls}" onclick="setSort('${c.id}')">${c.label}</div>`;
+  }).join('');
+}
+
+function vsReset() {
+  if (!vsScrollOuter) return;
+  vsTotalHeight.style.height = (filteredLines.length * ROW_H) + 'px';
+  vsScrollOuter.scrollTop = 0;
+  vsLastStart = -1; vsLastCount = 0;
+  expandedLineNum = null;
+  closeDetail();
+  vsRenderWindow();
+}
+
+function vsRenderWindow() {
+  if (!vsScrollOuter) return;
+  const total = filteredLines.length;
+  if (total === 0) {
+    vsTotalHeight.style.height = '0px';
+    vsRowsWindow.innerHTML = '<div class="empty-state"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--border2)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Sin resultados para los filtros actuales</div>';
+    return;
+  }
+  const scrollTop  = vsScrollOuter.scrollTop;
+  const viewHeight = vsScrollOuter.clientHeight || 400;
+  const firstVis   = Math.floor(scrollTop / ROW_H);
+  const visCount   = Math.ceil(viewHeight / ROW_H);
+  const startIdx   = Math.max(0, firstVis - 15);
+  const endIdx     = Math.min(total, firstVis + visCount + 15);
+  const count      = endIdx - startIdx;
+  if (startIdx === vsLastStart && count === vsLastCount) return;
+  vsLastStart = startIdx; vsLastCount = count;
+  vsRowsWindow.style.transform = `translateY(${startIdx * ROW_H}px)`;
+  const regex = getSearchRegex();
+  const html = [];
+  for (let i = startIdx; i < endIdx; i++) {
+    html.push(buildRowHTML(filteredLines[i], i, regex));
+  }
+  vsRowsWindow.innerHTML = html.join('');
+}
+
+function vsOnScroll() {
+  if (vsRafId) return;
+  vsRafId = requestAnimationFrame(() => {
+    vsRafId = null;
+    vsRenderWindow();
+    if (expandedLineNum !== null) positionDetailPanel();
+  });
+}
+
+function buildRowHTML(line, idx, regex) {
+  let cls = 'vs-row vs-data-row';
+  if (line.lineNum === expandedLineNum) cls += ' is-expanded';
+  if (idx === selectedIdx)              cls += ' is-selected';
+  let cells = '';
+  for (const col of COLS) {
+    if (!settings.cols.includes(col.id)) continue;
+    const wrap = (col.id === 'msg' && wrapEnabled) ? ' wrap' : '';
+    cells += `<div class="vs-cell col-${col.id}${wrap}">${cellContent(col.id, line, regex)}</div>`;
+  }
+  return `<div class="${cls}" data-idx="${idx}" data-linenum="${line.lineNum}">${cells}</div>`;
+}
+
+function cellContent(colId, line, regex) {
+  switch(colId) {
+    case 'line':   return line.lineNum;
+    case 'time':   return line.timestamp
+      ? escHtml(formatDate(line.timestamp))
+      : '<span style="color:var(--text-muted)">—</span>';
+    case 'level':  return `<span class="level-badge level-${line.level}">${line.level}</span>`;
+    case 'source': return line.source
+      ? highlightText(line.source, regex)
+      : '<span style="color:var(--text-muted)">—</span>';
+    case 'msg':    return highlightText(line.message, regex);
+    default:       return '';
+  }
+}
+
+function scrollToLine(lineNum) {
+  const idx = lineNumToIdx.get(lineNum);
+  if (idx === undefined || !vsScrollOuter) return;
+  vsScrollOuter.scrollTo({ top: idx * ROW_H, behavior:'smooth' });
+}
+
+function scrollToIdx(idx) {
+  if (!vsScrollOuter || idx < 0 || idx >= filteredLines.length) return;
+  const target  = idx * ROW_H;
+  const viewH   = vsScrollOuter.clientHeight;
+  const cur     = vsScrollOuter.scrollTop;
+  if (target < cur) {
+    vsScrollOuter.scrollTop = Math.max(0, target - ROW_H);
+  } else if (target + ROW_H > cur + viewH) {
+    vsScrollOuter.scrollTop = target - viewH + ROW_H * 2;
+  }
+  vsLastStart = -1; vsRenderWindow();
+}
+
+// ── K. DETAIL PANEL ──────────────────────────────────────────────────
+function handleVSClick(e) {
+  const row = e.target.closest('.vs-data-row');
+  if (!row) return;
+  const idx = parseInt(row.dataset.idx, 10);
+  selectedIdx = idx;
+  toggleDetail(filteredLines[idx]);
+}
+
+function toggleDetail(line) {
+  if (expandedLineNum === line.lineNum) { closeDetail(); return; }
+  expandedLineNum = line.lineNum;
+  const color = LEVEL_COLOR[line.level] || 'var(--text-dim)';
+  const panel = document.getElementById('vsDetailPanel');
+  panel.style.borderLeftColor = color;
+  // Meta
+  let meta = `<div class="detail-meta-item"><span>LÍNEA</span><span style="color:var(--text)">${line.lineNum}</span></div>`;
+  if (line.timestamp) meta += `<div class="detail-meta-item"><span>TIMESTAMP</span><span style="color:var(--accent)">${escHtml(line.timestamp)}</span></div>`;
+  meta += `<div class="detail-meta-item"><span>NIVEL</span><span class="level-badge level-${line.level}">${line.level}</span></div>`;
+  if (line.source) meta += `<div class="detail-meta-item"><span>FUENTE</span><span style="color:var(--accent)">${escHtml(line.source)}</span></div>`;
+  document.getElementById('detailMeta').innerHTML = meta;
+  // Contexto: línea anterior + actual + siguiente (desde allLines)
+  const allIdx = allLines.findIndex(l => l.lineNum === line.lineNum);
+  const prev = allIdx > 0 ? allLines[allIdx - 1] : null;
+  const next = allIdx < allLines.length - 1 ? allLines[allIdx + 1] : null;
+  let ctx = '<div class="ctx-block">';
+  if (prev) ctx += `<div class="ctx-line ctx-prev"><span class="ctx-num">${prev.lineNum}</span><span>${escHtml(prev.raw)}</span></div>`;
+  ctx += `<div class="ctx-line ctx-cur"><span class="ctx-num">${line.lineNum}</span><span>${escHtml(line.raw)}</span></div>`;
+  if (next) ctx += `<div class="ctx-line ctx-next"><span class="ctx-num">${next.lineNum}</span><span>${escHtml(next.raw)}</span></div>`;
+  ctx += '</div>';
+  document.getElementById('detailRaw').innerHTML = ctx;
+  panel.style.display = 'block';
+  positionDetailPanel();
+  vsLastStart = -1; vsRenderWindow();
+}
+
+function closeDetail() {
+  expandedLineNum = null;
+  const panel = document.getElementById('vsDetailPanel');
+  if (panel) panel.style.display = 'none';
+  vsLastStart = -1;
+  if (vsScrollOuter) vsRenderWindow();
+}
+
+function positionDetailPanel() {
+  if (expandedLineNum === null || !vsScrollOuter) return;
+  const idx = lineNumToIdx.get(expandedLineNum);
+  if (idx === undefined) { closeDetail(); return; }
+  const panelTop = (idx * ROW_H) + ROW_H - vsScrollOuter.scrollTop;
+  document.getElementById('vsDetailPanel').style.top = panelTop + 'px';
+}
+
+// ── L. ORDENACIÓN ────────────────────────────────────────────────────
+function setSort(col) {
+  if (sortState.col === col) { sortState.dir *= -1; }
+  else { sortState.col = col; sortState.dir = 1; }
+  sortFilteredLines();
+  rebuildLineNumToIdx();
+  renderHeaderRow();
+  vsLastStart = -1; vsReset();
+  updateStatus();
+}
+
+function sortFilteredLines() {
+  if (!sortState.col) return;
+  const field = COLS.find(c => c.id === sortState.col)?.field || 'lineNum';
+  const dir = sortState.dir;
+  filteredLines.sort((a, b) => {
+    const va = a[field] ?? '';
+    const vb = b[field] ?? '';
+    if (va < vb) return -dir;
+    if (va > vb) return  dir;
+    return 0;
+  });
+}
+
+// ── M. FILTROS ───────────────────────────────────────────────────────
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.className = 'filter-btn';
+    if (b.dataset.filter === f) b.classList.add('active-' + f.toLowerCase());
+  });
+  applyFilters();
+}
+
+function scheduleApplyFilters() {
+  clearTimeout(filterDebounceTimer);
+  filterDebounceTimer = setTimeout(applyFilters, 150);
+}
+
+function applyFilters() {
+  const regex = getSearchRegex();
+  const q = document.getElementById('searchInput').value.trim();
+  filteredLines = allLines.filter(line => {
+    if (currentFilter !== 'ALL') {
+      const lv = line.level;
+      if (currentFilter === 'WARN'  && !['WARN','WARNING'].includes(lv)) return false;
+      if (currentFilter === 'ERROR' && !['ERROR','ERR','FATAL','CRITICAL'].includes(lv)) return false;
+      if (currentFilter === 'INFO'  && lv !== 'INFO') return false;
+      if (currentFilter === 'DEBUG' && !['DEBUG','TRACE'].includes(lv)) return false;
+    }
+    if (q && regex) return regex.test(line.raw);
+    if (q && !regex) return line.raw.toLowerCase().includes(q.toLowerCase());
+    return true;
+  });
+  if (sortState.col) sortFilteredLines();
+  rebuildLineNumToIdx();
+  selectedIdx = -1;
+  expandedLineNum = null;
+  vsLastStart = -1;
+  if (vsScrollOuter) {
+    vsTotalHeight.style.height = (filteredLines.length * ROW_H) + 'px';
+    vsScrollOuter.scrollTop = 0;
+    vsRenderWindow();
+  }
+  closeDetail();
+  updateStatus();
+}
+
+function rebuildLineNumToIdx() {
+  lineNumToIdx.clear();
+  filteredLines.forEach((l, i) => lineNumToIdx.set(l.lineNum, i));
+}
+
+function getSearchRegex() {
+  const q = document.getElementById('searchInput')?.value.trim();
+  const useRegex = document.getElementById('regexToggle')?.checked;
+  if (!q) return null;
+  try { return useRegex ? new RegExp(q,'i') : new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'); }
+  catch(e) { return null; }
+}
+
+function toggleWrap() {
+  wrapEnabled = document.getElementById('wrapToggle').checked;
+  vsLastStart = -1; vsRenderWindow();
+}
+
+// ── N. ESTADÍSTICAS & ESTADO ─────────────────────────────────────────
+function renderAll() {
+  updateStats();
+  renderTimeline();
+  rebuildLineNumToIdx();
+  vsReset();
+  updateStatus();
+}
+
+function updateStats() {
+  const counts = { INFO:0, WARN:0, ERROR:0, DEBUG:0 };
+  allLines.forEach(l => {
+    if (['WARN','WARNING'].includes(l.level)) counts.WARN++;
+    else if (['ERROR','ERR','FATAL','CRITICAL'].includes(l.level)) counts.ERROR++;
+    else if (l.level === 'DEBUG' || l.level === 'TRACE') counts.DEBUG++;
+    else if (l.level === 'INFO') counts.INFO++;
+  });
+  document.getElementById('statTotal').textContent = allLines.length.toLocaleString('es-ES');
+  document.getElementById('statInfo').textContent  = counts.INFO.toLocaleString('es-ES');
+  document.getElementById('statWarn').textContent  = counts.WARN.toLocaleString('es-ES');
+  document.getElementById('statError').textContent = counts.ERROR.toLocaleString('es-ES');
+  document.getElementById('statDebug').textContent = counts.DEBUG.toLocaleString('es-ES');
+}
+
+function updateStatus() {
+  if (!currentFile) return;
+  document.getElementById('statusFilename').textContent = currentFile.name;
+  document.getElementById('statusFilename').className = 'filename';
+  document.getElementById('sSep2').style.display = '';
+  document.getElementById('sShowing').style.display = '';
+  document.getElementById('sShowing').innerHTML = `Mostrando <span class="hl">${filteredLines.length.toLocaleString('es-ES')}</span> de ${allLines.length.toLocaleString('es-ES')} líneas`;
+  const q = document.getElementById('searchInput')?.value.trim();
+  document.getElementById('sSep3').style.display = q ? '' : 'none';
+  document.getElementById('sMatch').style.display = q ? '' : 'none';
+  if (q) document.getElementById('sMatch').innerHTML = `<span class="hl">${filteredLines.length.toLocaleString('es-ES')}</span> coincidencias`;
+  const sorted = sortState.col !== null;
+  document.getElementById('sSep4').style.display = sorted ? '' : 'none';
+  document.getElementById('sSort').style.display = sorted ? '' : 'none';
+  if (sorted) document.getElementById('sSort').textContent = `Orden: ${sortState.col} ${sortState.dir === 1 ? '↑' : '↓'}`;
+}
+
+function renderTimeline() {
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  const buckets = {};
+  allLines.forEach(l => {
+    const key = l.timestamp ? l.timestamp.substring(0,16) : 'Sin timestamp';
+    if (!buckets[key]) buckets[key] = { key, lines:[] };
+    buckets[key].lines.push(l);
+  });
+  const entries = Object.values(buckets).slice(0, 80);
+  const frag = document.createDocumentFragment();
+  entries.forEach(b => {
+    const levels = b.lines.map(x => x.level);
+    const hasErr  = levels.some(l => ['ERROR','ERR','FATAL','CRITICAL'].includes(l));
+    const hasWarn = levels.some(l => ['WARN','WARNING'].includes(l));
+    const color = hasErr ? 'var(--red)' : hasWarn ? 'var(--yellow)' : 'var(--accent-dim)';
+    const div = document.createElement('div');
+    div.className = 'timeline-item';
+    div.innerHTML = `<div class="tl-bar" style="background:${color}"></div><div class="tl-info"><div class="tl-time">${b.key}</div><div class="tl-count">${b.lines.length} entrada${b.lines.length!==1?'s':''}</div></div>`;
+    div.onclick = () => scrollToLine(b.lines[0].lineNum);
+    frag.appendChild(div);
+  });
+  tl.appendChild(frag);
+}
+
+// ── O. UTILIDADES ────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function highlightText(text, regex) {
+  if (!regex) return escHtml(text);
+  return escHtml(text).replace(regex, m => `<mark>${m}</mark>`);
+}
+function formatDate(ts) {
+  if (!ts) return null;
+  if (settings.dateFormat === 'original') return ts;
+  if (settings.dateFormat === 'local') {
+    const d = new Date(ts.replace(' ','T'));
+    return isNaN(d) ? ts : d.toLocaleString('es-ES');
+  }
+  if (settings.dateFormat === 'relative') {
+    const d = new Date(ts.replace(' ','T'));
+    if (isNaN(d)) return ts;
+    const diff = Date.now() - d;
+    if (diff < 60000) return 'hace ' + Math.round(diff/1000) + 's';
+    if (diff < 3600000) return 'hace ' + Math.round(diff/60000) + 'min';
+    if (diff < 86400000) return 'hace ' + Math.round(diff/3600000) + 'h';
+    return 'hace ' + Math.round(diff/86400000) + 'd';
+  }
+  return ts;
+}
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  if (bytes < 1073741824) return (bytes/1048576).toFixed(1) + ' MB';
+  return (bytes/1073741824).toFixed(1) + ' GB';
+}
+function fmtTimeAgo(iso) {
+  const diff = Date.now() - new Date(iso);
+  if (diff < 60000) return 'Ahora';
+  if (diff < 3600000) return 'Hace ' + Math.round(diff/60000) + ' min';
+  if (diff < 86400000) return 'Hace ' + Math.round(diff/3600000) + ' h';
+  if (diff < 604800000) return 'Hace ' + Math.round(diff/86400000) + ' d';
+  return new Date(iso).toLocaleDateString('es-ES');
+}
+
+// ── P. IR A LÍNEA ─────────────────────────────────────────────────────
+function openGoto() {
+  const w = document.getElementById('gotoWrap');
+  w.classList.add('visible');
+  const inp = document.getElementById('gotoInput');
+  inp.value = '';
+  inp.focus();
+}
+function closeGoto() {
+  document.getElementById('gotoWrap').classList.remove('visible');
+}
+function handleGotoKey(e) {
+  if (e.key === 'Enter') {
+    const n = parseInt(e.target.value, 10);
+    if (!isNaN(n) && n > 0) {
+      // Buscar primero en filteredLines; si no, en allLines
+      let idx = lineNumToIdx.get(n);
+      if (idx !== undefined) {
+        scrollToLine(n);
+        selectedIdx = idx;
+        vsLastStart = -1; vsRenderWindow();
+      } else {
+        // La línea existe en el archivo pero está filtrada — buscar en allLines
+        const found = allLines.find(l => l.lineNum === n);
+        if (found) {
+          // Quitar filtros y saltar
+          setFilter('ALL');
+          document.getElementById('searchInput').value = '';
+          applyFilters();
+          setTimeout(() => {
+            const i2 = lineNumToIdx.get(n);
+            if (i2 !== undefined) { scrollToLine(n); selectedIdx = i2; vsLastStart = -1; vsRenderWindow(); }
+          }, 50);
+        }
+      }
+    }
+    closeGoto();
+  } else if (e.key === 'Escape') {
+    closeGoto();
+  }
+}
+
+// ── Q. MODALES DE AYUDA ───────────────────────────────────────────────
+function openHelp()   { document.getElementById('helpModal').classList.add('visible'); }
+function closeHelp()  { document.getElementById('helpModal').classList.remove('visible'); }
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+// ── Q. ATAJOS DE TECLADO ──────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement.tagName;
+  const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  // Close overlays
+  if (e.key === 'Escape') {
+    if (document.getElementById('gotoWrap').classList.contains('visible'))    { closeGoto();     return; }
+    if (document.getElementById('settingsModal').classList.contains('visible')) { closeSettings(); return; }
+    if (document.getElementById('helpModal').classList.contains('visible'))     { closeHelp();     return; }
+    if (expandedLineNum !== null) { closeDetail(); return; }
+    document.getElementById('searchInput').value = '';
+    applyFilters();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') { e.preventDefault(); document.getElementById('searchInput').focus(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'g') { e.preventDefault(); openGoto(); return; }
+  if (inInput) return;
+  // Row navigation (J/K)
+  if ((e.key === 'j' || e.key === 'ArrowDown') && filteredLines.length) {
+    e.preventDefault();
+    selectedIdx = Math.min(selectedIdx + 1, filteredLines.length - 1);
+    scrollToIdx(selectedIdx); vsLastStart = -1; vsRenderWindow(); return;
+  }
+  if ((e.key === 'k' || e.key === 'ArrowUp') && filteredLines.length) {
+    e.preventDefault();
+    selectedIdx = Math.max(selectedIdx - 1, 0);
+    scrollToIdx(selectedIdx); vsLastStart = -1; vsRenderWindow(); return;
+  }
+  if (e.key === 'Enter' && selectedIdx >= 0 && filteredLines[selectedIdx]) {
+    toggleDetail(filteredLines[selectedIdx]); return;
+  }
+  if (e.key === 't' || e.key === 'T') { toggleTheme(); return; }
+});
+
+// ── R. PWA ────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── S. ARRANQUE ───────────────────────────────────────────────────────
+loadSettings();
+applyTheme(settings.theme);
+// Reaccionar a cambios del sistema cuando el tema es Automático
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => {
+  if (settings.theme === 'auto') applyTheme('auto');
+});
+document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+document.documentElement.style.setProperty('--row-h', ROW_H + 'px');
+renderRecentFiles();
+</script>
+</body>
+</html>

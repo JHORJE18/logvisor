@@ -1,0 +1,19 @@
+{
+  "name": "LOGVISOR — Analizador de Logs",
+  "short_name": "LOGVISOR",
+  "description": "Visor de archivos log offline con scroll virtual, filtros y modo claro/oscuro",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0c0f",
+  "theme_color": "#0a0c0f",
+  "lang": "es",
+  "categories": ["developer", "utilities"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
